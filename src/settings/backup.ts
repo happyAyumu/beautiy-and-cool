@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { NUTRIENT_KEYS } from '../lib/nutrients';
-import { assignSlots, db, MEAL_SLOTS, seedFoods, SLOTS, type MealSlot, TIMINGS, photoId, setMeta, type DailyLog, type Photo, type PhotoSlot, type ChangeNote, type Food, type MealItem, type MealTemplate, type OwnedItem, type PurchaseSheet, type WeeklyCheck, type Product, type Score, type Timing, type Usage } from '../db';
+import { assignSlots, PRODUCT_KINDS, type ProductKind, db, MEAL_SLOTS, seedFoods, SLOTS, type MealSlot, TIMINGS, photoId, setMeta, type DailyLog, type Photo, type PhotoSlot, type ChangeNote, type Food, type MealItem, type MealTemplate, type OwnedItem, type PurchaseSheet, type WeeklyCheck, type Product, type Score, type Timing, type Usage } from '../db';
 import { stampTokyo } from '../lib/date';
 
 type PhotoEntry = { id: string; date: string; slot: PhotoSlot; file: string };
@@ -126,8 +126,8 @@ function cleanUsage(v: unknown): Usage[] | undefined {
 }
 
 function cleanProduct(r: Record<string, unknown>): Product | undefined {
-  if (typeof r?.id !== 'string' || typeof r?.name !== 'string' || (r.kind !== 'medicine' && r.kind !== 'skincare')) return undefined;
-  return { id: r.id, name: r.name, kind: r.kind, active: r.active !== false, createdAt: str(r.createdAt) ?? new Date().toISOString() };
+  if (typeof r?.id !== 'string' || typeof r?.name !== 'string' || !PRODUCT_KINDS.includes(r.kind as ProductKind)) return undefined;
+  return { id: r.id, name: r.name, kind: r.kind as ProductKind, active: r.active !== false, createdAt: str(r.createdAt) ?? new Date().toISOString() };
 }
 
 function cleanLog(r: Record<string, unknown>): DailyLog | undefined {

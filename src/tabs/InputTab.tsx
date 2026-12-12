@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  db, hasBeautyFields, KIND_LABEL, photoId, SLOT_LABEL, SLOTS, TIMING_LABEL, TIMINGS,
+  db, hasBeautyFields, KIND_LABEL, PRODUCT_KINDS, photoId, SLOT_LABEL, SLOTS, TIMING_LABEL, TIMINGS,
   type DailyLog, type PhotoSlot, type Product, type ProductKind, type Score, type Timing,
 } from '../db';
 import { addDays, formatLong, formatShort, todayTokyo } from '../lib/date';
@@ -248,7 +248,7 @@ function DayForm({ date }: { date: string }) {
         </div>
       </Card>
 
-      {(['medicine', 'skincare'] as ProductKind[]).map((kind) => (
+      {PRODUCT_KINDS.map((kind) => (
         <FoldCard
           key={kind}
           title={`使用中の${KIND_LABEL[kind]}`}
@@ -388,7 +388,7 @@ function UsageList({
   if (items.length === 0)
     return (
       <button onClick={onAdd} className="h-12 w-full rounded-xl border-2 border-dashed border-stone-200 text-sm text-stone-400">
-        ＋ {kind === 'medicine' ? '使っている薬' : '使っている化粧水など'}を追加する
+        ＋ {kind === 'medicine' ? '使っている薬' : kind === 'supplement' ? '飲んでいるサプリ・薬' : '使っている化粧水など'}を追加する
       </button>
     );
   return (

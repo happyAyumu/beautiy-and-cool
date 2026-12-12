@@ -36,7 +36,7 @@ export default function ProductEditor({ kind, onClose }: { kind: ProductKind; on
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && add()}
-            placeholder={kind === 'medicine' ? '例: ベピオゲル' : '例: 化粧水'}
+            placeholder={kind === 'medicine' ? '例: ベピオゲル' : kind === 'supplement' ? '例: ビタミンC' : '例: 化粧水'}
             className="h-12 min-w-0 flex-1 rounded-xl border-2 border-stone-200 px-3"
           />
           <button onClick={add} className="h-12 shrink-0 whitespace-nowrap rounded-xl bg-brand-500 px-4 font-bold text-white disabled:opacity-40" disabled={!name.trim()}>

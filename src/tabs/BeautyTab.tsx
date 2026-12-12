@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, hasBeautyFields, KIND_LABEL, SLOT_LABEL, SLOTS, TIMING_LABEL, type DailyLog, type Photo, type Product, type ProductKind } from '../db';
+import { db, hasBeautyFields, KIND_LABEL, PRODUCT_KINDS, SLOT_LABEL, SLOTS, TIMING_LABEL, type DailyLog, type Photo, type Product } from '../db';
 import { dayOfWeekIndex, formatLong, todayTokyo } from '../lib/date';
 import PhotoThumb from '../components/PhotoThumb';
 import PhotoViewer from '../components/PhotoViewer';
@@ -125,7 +125,7 @@ function UsageRows({ log, products }: { log?: DailyLog; products: Map<string, Pr
   if (!log?.usage?.length) return null;
   return (
     <div className="mb-3 space-y-2">
-      {(['medicine', 'skincare'] as ProductKind[]).map((kind) => {
+      {PRODUCT_KINDS.map((kind) => {
         const rows = log.usage!.filter((u) => products.get(u.productId)?.kind === kind && u.times.length);
         if (!rows.length) return null;
         return (
