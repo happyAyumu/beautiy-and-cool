@@ -54,7 +54,7 @@ export function UsageList({
   if (items.length === 0)
     return (
       <button onClick={onAdd} className="h-12 w-full rounded-xl border-2 border-dashed border-stone-200 text-sm text-stone-400">
-        ＋ {kind === 'medicine' ? '使っている薬' : kind === 'supplement' ? '飲んでいるサプリ・薬' : '使っている化粧水など'}を追加する
+        ＋ {kind === 'medicine' ? '使っている薬' : kind === 'supplement' ? '飲んでいるサプリ・薬' : kind === 'makeup' ? '使っているメイク用品' : '使っている化粧水など'}を追加する
       </button>
     );
   return (
@@ -62,6 +62,7 @@ export function UsageList({
       {items.map((p) => (
         <li key={p.id} className="py-3 first:pt-0 last:pb-0">
           <p className="mb-2 text-stone-700">
+            {p.category && <span className="mr-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-500">{p.category}</span>}
             {p.name}
             {!p.active && <span className="ml-2 text-xs text-stone-400">（使用をやめたもの）</span>}
           </p>

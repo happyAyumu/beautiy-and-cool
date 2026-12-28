@@ -15,11 +15,12 @@ import ProductEditor from '../components/ProductEditor';
 import { BackupNotice, InstallNotice } from '../components/Notices';
 import { EditButton, Field, norm, parseDecimal, parseInt0, PhotoInput, UsageList } from '../components/dayParts';
 
-type SheetKey = 'weight' | 'sleep' | 'meds' | 'skincare' | 'photo' | 'skin' | 'memo' | 'night';
+type SheetKey = 'weight' | 'sleep' | 'meds' | 'skincare' | 'makeup' | 'photo' | 'skin' | 'memo' | 'night';
 type DayData = { log?: DailyLog; photos: Photo[]; products: Product[]; prev?: DailyLog };
 
 const MEDS: ProductKind[] = ['medicine', 'supplement'];
 const SKINCARE: ProductKind[] = ['skincare'];
+const MAKEUP: ProductKind[] = ['makeup'];
 
 /** 今日: 項目をタイルで並べ、押すとその項目だけの入力シートを開く */
 export default function TodayTab({ date, setDate, openMeals }: { date: string; setDate: (d: string) => void; openMeals: (d: string) => void }) {
@@ -88,7 +89,7 @@ function Tile({ icon, title, summary, done, onClick }: { icon: string; title: st
   return (
     <button
       onClick={onClick}
-      className={`relative flex min-h-[3.9rem] flex-col justify-center rounded-2xl border-2 px-3 py-1.5 text-left shadow-[0_1px_6px_rgba(120,60,70,0.06)] ${done ? 'border-brand-200 bg-white' : 'border-transparent bg-white'}`}
+      className={`relative flex min-h-[3.6rem] flex-col justify-center rounded-2xl border-2 px-3 py-1.5 text-left shadow-[0_1px_6px_rgba(120,60,70,0.06)] ${done ? 'border-brand-200 bg-white' : 'border-transparent bg-white'}`}
     >
       <span className="flex items-center gap-1.5 text-[15px] font-bold text-stone-700">
         <span aria-hidden>{icon}</span>
@@ -107,8 +108,8 @@ function Tile({ icon, title, summary, done, onClick }: { icon: string; title: st
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mb-2">
-      <p className="mb-1 px-1 text-xs font-bold text-stone-400">{title}</p>
+    <div className="mb-1.5">
+      <p className="mb-0.5 px-1 text-xs font-bold text-stone-400">{title}</p>
       <div className="grid grid-cols-2 gap-2">{children}</div>
     </div>
   );
@@ -133,6 +134,7 @@ function Tiles({ d, onOpen, openMeals }: { d: DayData; onOpen: (k: SheetKey) => 
   ].filter(Boolean);
   const meds = usageTile(d, MEDS);
   const skincare = usageTile(d, SKINCARE);
+  const makeup = usageTile(d, MAKEUP);
   const skin = skinSummary(l);
   const night = nightSummary(l);
   return (
@@ -147,13 +149,7 @@ function Tiles({ d, onOpen, openMeals }: { d: DayData; onOpen: (k: SheetKey) => 
         />
         <Tile icon="🌙" title="睡眠" summary={sleepParts.length ? sleepParts.join('・') : 'まだ記録なし'} done={sleepParts.length > 0 || !!l?.sleepOnset || !!l?.dawnCondition} onClick={() => onOpen('sleep')} />
         <Tile icon="💊" title="薬・サプリ" summary={meds.summary} done={meds.done} onClick={() => onOpen('meds')} />
-        <Tile
-          icon="📷"
-          title="写真"
-          summary={d.photos.length ? `${SLOTS.filter((s) => d.photos.some((p) => p.slot === s)).map((s) => SLOT_LABEL[s]).join('・')}` : 'まだなし'}
-          done={d.photos.length > 0}
-          onClick={() => onOpen('photo')}
-        />
+        <Tile icon="💄" title="メイク" summary={makeup.summary} done={makeup.done} onClick={() => onOpen('makeup')} />
       </Section>
       <Section title="日中">
         <Tile
@@ -164,11 +160,20 @@ function Tiles({ d, onOpen, openMeals }: { d: DayData; onOpen: (k: SheetKey) => 
           onClick={openMeals}
         />
         <Tile icon="✨" title="肌の状態" summary={skin ?? 'まだ記録なし'} done={!!skin} onClick={() => onOpen('skin')} />
-        <Tile icon="📝" title="メモ" summary={l?.note ? l.note.split('\n')[0] : 'まだなし'} done={!!l?.note} onClick={() => onOpen('memo')} />
       </Section>
       <Section title="夜">
         <Tile icon="🛏️" title="夜の記録" summary={night ?? 'まだ記録なし'} done={!!night} onClick={() => onOpen('night')} />
         <Tile icon="🧴" title="肌ケア" summary={skincare.summary} done={skincare.done} onClick={() => onOpen('skincare')} />
+      </Section>
+      <Section title="その他">
+        <Tile
+          icon="📷"
+          title="写真"
+          summary={d.photos.length ? `${SLOTS.filter((s) => d.photos.some((p) => p.slot === s)).map((s) => SLOT_LABEL[s]).join('・')}` : 'まだなし'}
+          done={d.photos.length > 0}
+          onClick={() => onOpen('photo')}
+        />
+        <Tile icon="📝" title="メモ" summary={l?.note ? l.note.split('\n')[0] : 'まだなし'} done={!!l?.note} onClick={() => onOpen('memo')} />
       </Section>
     </>
   );
@@ -230,6 +235,7 @@ function DaySheet({ kind, date, d, onClose, onPrevDay }: { kind: SheetKey; date:
   if (kind === 'sleep') return <SleepSheet {...p} />;
   if (kind === 'meds') return <UsageSheet {...p} kinds={MEDS} title="薬・サプリ" />;
   if (kind === 'skincare') return <UsageSheet {...p} kinds={SKINCARE} title="肌ケア" />;
+  if (kind === 'makeup') return <UsageSheet {...p} kinds={MAKEUP} title="メイク" />;
   if (kind === 'photo') return <PhotoSheet {...p} />;
   if (kind === 'skin') return <SkinSheet {...p} />;
   if (kind === 'memo') return <MemoSheet {...p} />;

@@ -127,7 +127,10 @@ function cleanUsage(v: unknown): Usage[] | undefined {
 
 function cleanProduct(r: Record<string, unknown>): Product | undefined {
   if (typeof r?.id !== 'string' || typeof r?.name !== 'string' || !PRODUCT_KINDS.includes(r.kind as ProductKind)) return undefined;
-  return { id: r.id, name: r.name, kind: r.kind as ProductKind, active: r.active !== false, createdAt: str(r.createdAt) ?? new Date().toISOString() };
+  return {
+    id: r.id, name: r.name, kind: r.kind as ProductKind, active: r.active !== false, createdAt: str(r.createdAt) ?? new Date().toISOString(),
+    ...(str(r.category) ? { category: str(r.category) } : {}),
+  };
 }
 
 const hhmm = (v: unknown) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);

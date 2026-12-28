@@ -9,16 +9,19 @@ export type Timing = 'morning' | 'noon' | 'night' | 'other';
 export const TIMINGS: Timing[] = ['morning', 'noon', 'night', 'other'];
 export const TIMING_LABEL: Record<Timing, string> = { morning: '朝', noon: '昼', night: '夜', other: 'その他' };
 
-export type ProductKind = 'medicine' | 'skincare' | 'supplement';
-export const PRODUCT_KINDS: ProductKind[] = ['medicine', 'skincare', 'supplement'];
-export const KIND_LABEL: Record<ProductKind, string> = { medicine: 'おくすり', skincare: '肌ケア用品', supplement: 'サプリ・飲み薬' };
+export type ProductKind = 'medicine' | 'skincare' | 'supplement' | 'makeup';
+export const PRODUCT_KINDS: ProductKind[] = ['medicine', 'skincare', 'supplement', 'makeup'];
+export const KIND_LABEL: Record<ProductKind, string> = { medicine: 'おくすり', skincare: '肌ケア用品', supplement: 'サプリ・飲み薬', makeup: 'メイク用品' };
+/** メイク用品の種類 */
+export const MAKEUP_CATEGORIES = ['下地', 'ファンデーション', 'コンシーラー', 'パウダー', 'アイブロウ', 'リップ', 'その他'];
 
 /** 使っている薬・化粧水など */
 export type Product = {
   id: string;
   name: string;
   kind: ProductKind;
-  active: boolean; // false = 使用をやめた（過去の記録には残る）
+  active: boolean;
+  category?: string; // メイク用品の種類（コンシーラーなど） // false = 使用をやめた（過去の記録には残る）
   createdAt: string;
 };
 
