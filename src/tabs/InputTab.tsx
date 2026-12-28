@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   db, hasBeautyFields, KIND_LABEL, PRODUCT_KINDS, photoId, SLOT_LABEL, SLOTS, TIMING_LABEL, TIMINGS,
+  ACTION_KEYS, DAWN_CONDITION_LABEL, DAWN_LABEL_SCREEN, NIGHT_KEYS, NIGHT_LABEL, ROUTINE_KEYS, SLEEP_ONSET_LABEL,
+  type DawnCondition, type NightKey, type SleepOnset,
   type DailyLog, type PhotoSlot, type Product, type ProductKind, type Score, type Timing,
 } from '../db';
 import { addDays, formatLong, formatShort, todayTokyo } from '../lib/date';
 import { resizeToJpeg } from '../lib/image';
+import { timeInBed, tokyoHour } from '../lib/sleep';
 import { useObjectUrl } from '../lib/useObjectUrl';
 import ScoreButtons, { chip } from '../components/ScoreButtons';
 import PhotoViewer from '../components/PhotoViewer';
@@ -48,7 +51,7 @@ export default function InputTab({ date, setDate }: { date: string; setDate: (d:
           ›
         </button>
       </div>
-      <DayForm key={date} date={date} />
+      <DayForm key={date} date={date} onPrevDay={() => setDate(addDays(date, -1))} />
     </div>
   );
 }
@@ -63,6 +66,12 @@ type Form = {
   dryness?: boolean;
   beardArea?: Score;
   beardNote: string;
+  bedtime: string;
+  wakeTime: string;
+  sleepOnset?: SleepOnset;
+  wakeFatigue?: Score;
+  dawnCondition?: DawnCondition;
+  night: Partial<Record<NightKey, boolean>>;
   note: string;
   usage: Record<string, Timing[]>;
 };
@@ -83,6 +92,12 @@ function toForm(l: DailyLog | undefined, prevWeight: number | undefined): Form {
     beardArea: l?.beardArea,
     beardNote: l?.beardNote ?? '',
     note: l?.note ?? '',
+    bedtime: l?.bedtime ?? '',
+    wakeTime: l?.wakeTime ?? '',
+    sleepOnset: l?.sleepOnset,
+    wakeFatigue: l?.wakeFatigue,
+    dawnCondition: l?.dawnCondition,
+    night: Object.fromEntries(NIGHT_KEYS.filter((k) => l?.[k] !== undefined).map((k) => [k, l![k]])),
     usage,
   };
 }
@@ -105,7 +120,7 @@ function parseInt0(s: string, max = 999): number | undefined | 'error' {
   return n > max ? 'error' : n;
 }
 
-function DayForm({ date }: { date: string }) {
+function DayForm({ date, onPrevDay }: { date: string; onPrevDay: () => void }) {
   const [form, setForm] = useState<Form>();
   const [photos, setPhotos] = useState<PhotoState>({});
   const [dirtySlots, setDirtySlots] = useState<Set<PhotoSlot>>(new Set());
@@ -138,6 +153,7 @@ function DayForm({ date }: { date: string }) {
 
   if (!form) return <p className="text-stone-400">読み込み中…</p>;
 
+  const inBed = form ? timeInBed(form.bedtime, form.wakeTime) : undefined;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setForm({ ...form, [k]: v });
     setMessage(undefined);
@@ -164,6 +180,7 @@ function DayForm({ date }: { date: string }) {
     if (newAcneCount === 'error') return setError('新規ニキビは 0 以上の整数で入力してください');
     setError(undefined);
     setSaving(true);
+    const nightTouched = NIGHT_KEYS.some((k) => form.night[k] !== undefined);
     const usage = Object.entries(form.usage)
       .filter(([, times]) => times.length)
       .map(([productId, times]) => ({ productId, times }));
@@ -180,6 +197,13 @@ function DayForm({ date }: { date: string }) {
       beardNote: form.beardNote.trim() || undefined,
       note: form.note.trim() || undefined,
       usage: usage.length ? usage : undefined,
+      bedtime: form.bedtime || undefined,
+      wakeTime: form.wakeTime || undefined,
+      sleepOnset: form.sleepOnset,
+      wakeFatigue: form.wakeFatigue,
+      dawnCondition: form.dawnCondition,
+      // 夜の記録: どれか1つでも入れた日は、押していない項目を「しなかった」として保存する
+      ...Object.fromEntries(NIGHT_KEYS.map((k) => [k, nightTouched ? !!form.night[k] : undefined])),
     };
     let empty = false;
     let log: DailyLog = { date, updatedAt: '' };
@@ -244,7 +268,110 @@ function DayForm({ date }: { date: string }) {
             </div>
           </div>
         </div>
+        {inBed !== undefined && (
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-stone-50 px-3 py-1.5 text-xs text-stone-500">
+            <span>
+              布団にいた時間（就寝→起床）<b className="ml-1 text-sm text-stone-700">{inBed.toFixed(1)}時間</b>
+            </span>
+            {norm(form.sleep) !== inBed.toFixed(1) && (
+              <button onClick={() => set('sleep', inBed.toFixed(1))} className="h-9 shrink-0 rounded-full border border-brand-300 px-3 text-brand-600">
+                睡眠時間に入れる
+              </button>
+            )}
+          </div>
+        )}
       </Card>
+
+      <FoldCard title="朝の記録" summary={morningSummary(form)}>
+        <p className="-mt-1 mb-3 text-xs text-stone-400">その日の朝の記録です。就寝時刻は、前の晩に寝た時刻を入れます。</p>
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="就寝時刻">
+              <input type="time" value={form.bedtime} onChange={(e) => set('bedtime', e.target.value)} className="h-12 w-full rounded-xl border-2 border-stone-200 bg-white px-2 text-lg" />
+            </Field>
+            <Field label="起床時刻">
+              <input type="time" value={form.wakeTime} onChange={(e) => set('wakeTime', e.target.value)} className="h-12 w-full rounded-xl border-2 border-stone-200 bg-white px-2 text-lg" />
+            </Field>
+          </div>
+          <Field label="寝つき">
+            <div className="grid grid-cols-3 gap-2">
+              {(['quick', 'normal', 'slow'] as SleepOnset[]).map((v) => (
+                <button key={v} onClick={() => set('sleepOnset', form.sleepOnset === v ? undefined : v)} className={`${chip(form.sleepOnset === v)} text-sm`}>
+                  {SLEEP_ONSET_LABEL[v]}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field label="起床時の疲労感" hint="1 = スッキリ / 5 = だるい">
+            <ScoreButtons value={form.wakeFatigue} onChange={(v) => set('wakeFatigue', v)} />
+          </Field>
+          <Field label={DAWN_LABEL_SCREEN}>
+            <div className="grid grid-cols-3 gap-2">
+              {(['yes', 'no', 'unknown'] as DawnCondition[]).map((v) => (
+                <button key={v} onClick={() => set('dawnCondition', form.dawnCondition === v ? undefined : v)} className={chip(form.dawnCondition === v)}>
+                  {DAWN_CONDITION_LABEL[v]}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <p className="text-[11px] text-stone-400">夜中の目覚め・日中の眠気・飲酒などは、下の「メモ」に書いてください（睡眠タブで検索できます）。</p>
+        </div>
+      </FoldCard>
+
+      <FoldCard title="夜の記録" summary={nightSummary(form.night)}>
+        <p className="-mt-1 mb-2 text-xs text-stone-400">その日の夜の記録です。明け方の比較は「前日の夜の記録＋当日の朝の記録」で見ます。</p>
+        {date === todayTokyo() && tokyoHour() < 5 && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
+            <span>0時を過ぎています。昨夜の分なら、日付を前の日にしてください。</span>
+            <button onClick={onPrevDay} className="h-9 shrink-0 rounded-full bg-white px-3 font-bold text-amber-900 shadow-sm">
+              前の日にする
+            </button>
+          </div>
+        )}
+        <div className="space-y-4">
+          {(
+            [
+              ['夜ルーティン（早起き用）', ROUTINE_KEYS],
+              ['行動', ACTION_KEYS],
+            ] as const
+          ).map(([title, keys]) => (
+            <div key={title}>
+              <p className="mb-1.5 text-sm font-bold text-stone-600">{title}</p>
+              <div className="space-y-2">
+                {keys.map((k) => {
+                  const v = form.night[k];
+                  return (
+                    <button
+                      key={k}
+                      onClick={() => set('night', { ...form.night, [k]: !v })}
+                      className={`flex min-h-12 w-full items-center gap-3 rounded-xl border-2 px-3 text-left ${v ? 'border-brand-500 bg-brand-50 font-bold text-brand-700' : 'border-stone-200 bg-white text-stone-600'}`}
+                    >
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 text-sm ${v ? 'border-brand-500 bg-brand-500 text-white' : 'border-stone-300'}`}>
+                        {v ? '✓' : ''}
+                      </span>
+                      {NIGHT_LABEL[k]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div className="flex gap-2">
+            <button
+              onClick={() => set('night', Object.fromEntries(NIGHT_KEYS.map((k) => [k, false])))}
+              className={`h-11 flex-1 rounded-xl border-2 text-sm ${NIGHT_KEYS.every((k) => form.night[k] === false) ? 'border-stone-500 bg-stone-100 font-bold text-stone-700' : 'border-stone-200 text-stone-500'}`}
+            >
+              どれもしなかった
+            </button>
+            {NIGHT_KEYS.some((k) => form.night[k] !== undefined) && (
+              <button onClick={() => set('night', {})} className="h-11 shrink-0 px-2 text-xs text-stone-400">
+                未入力に戻す
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-stone-400">1つでも入れた日は、押していない項目を「しなかった」として保存します。</p>
+        </div>
+      </FoldCard>
 
       {PRODUCT_KINDS.map((kind) => (
         <FoldCard
@@ -336,6 +463,22 @@ function DayForm({ date }: { date: string }) {
       {editing && <ProductEditor kind={editing} onClose={() => setEditing(undefined)} />}
     </div>
   );
+}
+
+function morningSummary(f: Form): string {
+  const parts: string[] = [];
+  if (f.bedtime || f.wakeTime) parts.push(`${f.bedtime || '?'} → ${f.wakeTime || '?'}`);
+  if (f.sleepOnset) parts.push(`寝つき ${SLEEP_ONSET_LABEL[f.sleepOnset].replace('（15分以内）', '')}`);
+  if (f.wakeFatigue) parts.push(`疲労 ${f.wakeFatigue}`);
+  if (f.dawnCondition) parts.push(`明け方 ${DAWN_CONDITION_LABEL[f.dawnCondition]}`);
+  return parts.length ? parts.join('・') : 'まだ記録なし';
+}
+
+function nightSummary(n: Partial<Record<NightKey, boolean>>): string {
+  if (!NIGHT_KEYS.some((k) => n[k] !== undefined)) return 'まだ記録なし';
+  const r = ROUTINE_KEYS.filter((k) => n[k]).length;
+  const a = ACTION_KEYS.filter((k) => n[k]).length;
+  return r + a === 0 ? 'どれもしなかった' : `ルーティン ${r}/3・行動 ${a}/3`;
 }
 
 function photoSummary(photos: PhotoState): string {
