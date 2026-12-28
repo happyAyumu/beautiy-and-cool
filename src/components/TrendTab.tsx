@@ -10,14 +10,17 @@ type Props = {
   field: 'weightKg' | 'sleepHours' | 'calories';
   decimals?: number;
   emptyText?: string;
+  /** 渡すと期間を外から決め、上の切り替えを出さない */
+  period?: Period;
   unit: string;
   kind: 'line' | 'bar';
   showChange: boolean;
   openInput: (date: string) => void;
 };
 
-export default function TrendTab({ field, unit, kind, showChange, openInput, decimals = 1, emptyText }: Props) {
-  const [period, setPeriod] = useState<Period>('1m');
+export default function TrendTab({ field, unit, kind, showChange, openInput, decimals = 1, emptyText, period: periodProp }: Props) {
+  const [periodState, setPeriod] = useState<Period>('1m');
+  const period = periodProp ?? periodState;
   const today = todayTokyo();
 
   const all = useLiveQuery(async () => {
@@ -44,7 +47,7 @@ export default function TrendTab({ field, unit, kind, showChange, openInput, dec
 
   return (
     <div>
-      <PeriodSwitch value={period} onChange={setPeriod} />
+      {!periodProp && <PeriodSwitch value={period} onChange={setPeriod} />}
       <div className={`mt-3 grid gap-2 text-center ${showChange ? 'grid-cols-3' : 'grid-cols-2'}`}>
         <Stat label={`最新（${formatShort(latest.date)}）`} value={`${fmt(latest.v)}`} unit={unit} />
         <Stat label="期間の平均" value={avg !== undefined ? fmt(avg) : '—'} unit={avg !== undefined ? unit : ''} />
