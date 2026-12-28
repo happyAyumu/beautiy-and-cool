@@ -167,8 +167,8 @@ function DayForm({ date }: { date: string }) {
     const usage = Object.entries(form.usage)
       .filter(([, times]) => times.length)
       .map(([productId, times]) => ({ productId, times }));
-    const log: DailyLog = {
-      date,
+    // このフォームが扱う項目だけを書き換え、それ以外（カロリー・食べたものなど）は今の記録のまま残す
+    const fields: Partial<DailyLog> = {
       weightKg,
       sleepHours,
       newAcneCount,
@@ -180,15 +180,13 @@ function DayForm({ date }: { date: string }) {
       beardNote: form.beardNote.trim() || undefined,
       note: form.note.trim() || undefined,
       usage: usage.length ? usage : undefined,
-      updatedAt: new Date().toISOString(),
     };
     let empty = false;
+    let log: DailyLog = { date, updatedAt: '' };
     try {
       await db.transaction('rw', db.logs, db.photos, async () => {
-        // カロリー・食べたものは「カロリー」タブで保存しているので、そのまま残す
         const cur = await db.logs.get(date);
-        if (cur?.calories !== undefined) log.calories = cur.calories;
-        if (cur?.meals) log.meals = cur.meals;
+        log = { ...(cur ?? { date }), ...fields, date, updatedAt: new Date().toISOString() } as DailyLog;
         (Object.keys(log) as (keyof DailyLog)[]).forEach((k) => log[k] === undefined && delete log[k]);
         empty = Object.keys(log).length === 2 && SLOTS.every((s) => !photos[s]);
         for (const slot of dirtySlots) {

@@ -143,8 +143,49 @@ export type DailyLog = {
   beardNote?: string;
   note?: string;
   usage?: Usage[]; // その日に使ったもの
+  // 朝の記録（就寝時刻は、その朝の前の晩に寝た時刻）
+  bedtime?: string; // HH:mm
+  wakeTime?: string; // HH:mm
+  sleepOnset?: SleepOnset;
+  wakeFatigue?: Score; // 1 = スッキリ、5 = だるい
+  dawnCondition?: DawnCondition;
+  // 夜の記録（その日の夜）。どれか1つでも入れた日は、押していない項目を false で保存する
+  heaterTimer?: boolean;
+  waterAtBed?: boolean;
+  bookAtBed?: boolean;
+  phoneOff?: boolean;
+  bathOrStretch?: boolean;
+  exercised?: boolean;
   updatedAt: string;
 };
+
+export type SleepOnset = 'quick' | 'normal' | 'slow';
+export const SLEEP_ONSET_LABEL: Record<SleepOnset, string> = { quick: 'すぐ（15分以内）', normal: '普通', slow: '30分以上' };
+export type DawnCondition = 'yes' | 'no' | 'unknown';
+export const DAWN_CONDITION_LABEL: Record<DawnCondition, string> = { yes: 'あり', no: 'なし', unknown: '不明' };
+
+export type NightKey = 'heaterTimer' | 'waterAtBed' | 'bookAtBed' | 'phoneOff' | 'bathOrStretch' | 'exercised';
+/** 夜ルーティン（早起き用） */
+export const ROUTINE_KEYS: NightKey[] = ['heaterTimer', 'waterAtBed', 'bookAtBed'];
+/** 夜の行動 */
+export const ACTION_KEYS: NightKey[] = ['phoneOff', 'bathOrStretch', 'exercised'];
+export const NIGHT_KEYS: NightKey[] = [...ROUTINE_KEYS, ...ACTION_KEYS];
+export const NIGHT_LABEL: Record<NightKey, string> = {
+  heaterTimer: '暖房の入りタイマーをセットした',
+  waterAtBed: '水をベッドの横に置いた',
+  bookAtBed: '本をベッドの横に置いた',
+  phoneOff: '就寝1時間前にスマホ終了',
+  bathOrStretch: '入浴・ストレッチ',
+  exercised: '運動した（種類はメモに）',
+};
+export const NIGHT_SHORT: Record<NightKey, string> = {
+  heaterTimer: '暖房タイマー', waterAtBed: '水', bookAtBed: '本', phoneOff: 'スマホ終了', bathOrStretch: '入浴・ストレッチ', exercised: '運動',
+};
+export const hasNightRecord = (l: DailyLog | undefined) => !!l && NIGHT_KEYS.some((k) => l[k] !== undefined);
+
+/** dawnCondition の画面表示名と、書き出し用の正式な表記（公開リポジトリのため、正式な表記はエスケープで1か所だけに置く） */
+export const DAWN_LABEL_SCREEN = '明け方の状態';
+export const DAWN_LABEL_FORMAL = '\u660e\u3051\u65b9\u306e\u52c3\u8d77';
 
 export type Photo = {
   id: string; // `${date}_${slot}`

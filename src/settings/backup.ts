@@ -130,6 +130,9 @@ function cleanProduct(r: Record<string, unknown>): Product | undefined {
   return { id: r.id, name: r.name, kind: r.kind as ProductKind, active: r.active !== false, createdAt: str(r.createdAt) ?? new Date().toISOString() };
 }
 
+const hhmm = (v: unknown) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);
+const bool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
+
 function cleanLog(r: Record<string, unknown>): DailyLog | undefined {
   if (typeof r.date !== 'string' || !DATE_RE.test(r.date)) return undefined;
   const l: DailyLog = {
@@ -147,6 +150,17 @@ function cleanLog(r: Record<string, unknown>): DailyLog | undefined {
     beardNote: str(r.beardNote),
     note: str(r.note),
     usage: cleanUsage(r.usage),
+    bedtime: hhmm(r.bedtime),
+    wakeTime: hhmm(r.wakeTime),
+    sleepOnset: r.sleepOnset === 'quick' || r.sleepOnset === 'normal' || r.sleepOnset === 'slow' ? r.sleepOnset : undefined,
+    wakeFatigue: score(r.wakeFatigue),
+    dawnCondition: r.dawnCondition === 'yes' || r.dawnCondition === 'no' || r.dawnCondition === 'unknown' ? r.dawnCondition : undefined,
+    heaterTimer: bool(r.heaterTimer),
+    waterAtBed: bool(r.waterAtBed),
+    bookAtBed: bool(r.bookAtBed),
+    phoneOff: bool(r.phoneOff),
+    bathOrStretch: bool(r.bathOrStretch),
+    exercised: bool(r.exercised),
     updatedAt: str(r.updatedAt) ?? new Date().toISOString(),
   };
   (Object.keys(l) as (keyof DailyLog)[]).forEach((k) => l[k] === undefined && delete l[k]);

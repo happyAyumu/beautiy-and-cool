@@ -1,4 +1,4 @@
-import { db, type WeeklyItem, MEAL_SLOT_LABEL, MEAL_SLOTS, usageText, type DailyLog, type MealItem } from '../db';
+import { db, type WeeklyItem, DAWN_CONDITION_LABEL, DAWN_LABEL_FORMAL, NIGHT_KEYS, NIGHT_SHORT, SLEEP_ONSET_LABEL, MEAL_SLOT_LABEL, MEAL_SLOTS, usageText, type DailyLog, type MealItem } from '../db';
 import { sumNutrients } from '../lib/nutrients';
 import { addDays, periodStart, todayTokyo, type Period } from '../lib/date';
 
@@ -25,12 +25,12 @@ export async function buildAiMarkdown(period: Period): Promise<string> {
   const logs: DailyLog[] = await db.logs.where('date').between(start, today, true, true).toArray();
   const products = new Map((await db.products.toArray()).map((p) => [p.id, p]));
 
-  const header = ['日付', '体重(kg)', '睡眠時間(時間)', '摂取カロリー(kcal)', 'たんぱく質(g)', '脂質(g)', '炭水化物(g)', '食べたもの', '新規ニキビ(個)', '赤み', 'テカリ', '毛穴・跡', '乾燥', 'ひげ周り', 'ひげ周りメモ', 'メモ', '使った薬・肌ケア用品'];
+  const header = ['日付', '体重(kg)', '睡眠時間(時間)', '就寝', '起床', '寝つき', '起床時の疲労感', DAWN_LABEL_FORMAL, ...NIGHT_KEYS.map((k) => NIGHT_SHORT[k]), '摂取カロリー(kcal)', 'たんぱく質(g)', '脂質(g)', '炭水化物(g)', '食べたもの', '新規ニキビ(個)', '赤み', 'テカリ', '毛穴・跡', '乾燥', 'ひげ周り', 'ひげ周りメモ', 'メモ', '使った薬・肌ケア用品'];
   const lines = [
     '# 体重・睡眠・美容の記録',
     '',
     `期間: ${start} 〜 ${today}（記録日数: ${logs.length}日）`,
-    '赤み・テカリ・毛穴・跡・ひげ周りは 1〜5 の自己評価（1 = 目立たない、5 = 強く目立つ）。新規ニキビはその日に気づいた新しいニキビの個数、乾燥は粉吹き・突っ張りの有無、体重は起床直後の値、摂取カロリーはその日に食べたものの合計（たんぱく質・脂質・炭水化物は食べたものを登録した日だけ）、使った薬・肌ケア用品は名前と使った時間帯（朝・昼・夜・その他）。空欄は未入力。',
+    '赤み・テカリ・毛穴・跡・ひげ周りは 1〜5 の自己評価（1 = 目立たない、5 = 強く目立つ）。新規ニキビはその日に気づいた新しいニキビの個数、乾燥は粉吹き・突っ張りの有無、体重は起床直後の値、就寝は前の晩に寝た時刻、起床時の疲労感は 1 = スッキリ / 5 = だるい、夜の項目（暖房タイマー〜運動）はその日の夜に ○ = した / × = しなかった、摂取カロリーはその日に食べたものの合計（たんぱく質・脂質・炭水化物は食べたものを登録した日だけ）、使った薬・肌ケア用品は名前と使った時間帯（朝・昼・夜・その他）。空欄は未入力。',
     '',
     `| ${header.join(' | ')} |`,
     `| ${header.map(() => '---').join(' | ')} |`,
@@ -40,6 +40,12 @@ export async function buildAiMarkdown(period: Period): Promise<string> {
           l.date,
           l.weightKg?.toFixed(1),
           l.sleepHours?.toFixed(1),
+          l.bedtime,
+          l.wakeTime,
+          l.sleepOnset && SLEEP_ONSET_LABEL[l.sleepOnset],
+          l.wakeFatigue,
+          l.dawnCondition && DAWN_CONDITION_LABEL[l.dawnCondition],
+          ...NIGHT_KEYS.map((k) => (l[k] === undefined ? undefined : l[k] ? '○' : '×')),
           l.calories,
           ...pfc(l),
           mealsText(l.meals),
