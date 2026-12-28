@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
-  ACTION_KEYS, DAWN_CONDITION_LABEL, DAWN_LABEL_SCREEN, db, hasNightRecord, NIGHT_KEYS, NIGHT_SHORT, ROUTINE_KEYS, SLEEP_ONSET_LABEL,
+  ACTION_KEYS, DAWN_CONDITION_LABEL, DAWN_LABEL_SCREEN, hasNightRecord, NIGHT_KEYS, NIGHT_SHORT, ROUTINE_KEYS, SLEEP_ONSET_LABEL,
   type DailyLog,
 } from '../db';
 import { addDays, formatLong, formatShort, periodStart, todayTokyo, type Period } from '../lib/date';
@@ -11,50 +10,10 @@ import TrendTab from '../components/TrendTab';
 import PeriodSwitch from '../components/PeriodSwitch';
 import Card from '../components/Card';
 
-type View = 'summary' | 'graph' | 'search';
+export const byDate = (logs: DailyLog[]) => new Map(logs.map((l) => [l.date, l]));
+export const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : undefined);
 
-export default function SleepTab({ openInput }: { openInput: (date: string) => void }) {
-  const [view, setView] = useState<View>('summary');
-  const logs = useLiveQuery(() => db.logs.orderBy('date').toArray());
-  return (
-    <div>
-      <div className="mb-4 grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-sm">
-        {(
-          [
-            ['summary', 'まとめ'],
-            ['graph', 'グラフ'],
-            ['search', 'メモ検索'],
-          ] as const
-        ).map(([v, label]) => (
-          <button
-            key={v}
-            onClick={() => {
-              setView(v);
-              window.scrollTo(0, 0);
-            }}
-            className={`h-10 rounded-full text-sm ${view === v ? 'bg-brand-500 font-bold text-white' : 'text-stone-500'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {!logs ? (
-        <p className="text-stone-400">読み込み中…</p>
-      ) : view === 'summary' ? (
-        <Summary logs={logs} openInput={openInput} />
-      ) : view === 'graph' ? (
-        <Graphs logs={logs} openInput={openInput} />
-      ) : (
-        <Search logs={logs} openInput={openInput} />
-      )}
-    </div>
-  );
-}
-
-const byDate = (logs: DailyLog[]) => new Map(logs.map((l) => [l.date, l]));
-const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : undefined);
-
-function Metric({ label, value, sub, good, target }: { label: string; value: string; sub?: string; good?: boolean; target: string }) {
+export function Metric({ label, value, sub, good, target }: { label: string; value: string; sub?: string; good?: boolean; target: string }) {
   const color = good === undefined ? 'text-stone-700' : good ? 'text-emerald-600' : 'text-amber-600';
   return (
     <div className="rounded-2xl bg-white p-3 shadow-[0_1px_6px_rgba(120,60,70,0.06)]">
@@ -89,7 +48,7 @@ function morningText(l: DailyLog) {
   return parts.join('・');
 }
 
-function Summary({ logs, openInput }: { logs: DailyLog[]; openInput: (d: string) => void }) {
+export function Summary({ logs, openInput, heading }: { logs: DailyLog[]; openInput: (d: string) => void; heading?: string }) {
   const today = todayTokyo();
   const from = addDays(today, -6);
   const week = logs.filter((l) => l.date >= from && l.date <= today);
@@ -120,9 +79,7 @@ function Summary({ logs, openInput }: { logs: DailyLog[]; openInput: (d: string)
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-2 text-sm font-bold text-stone-700">
-          直近7日（{formatShort(from)}〜{formatShort(today)}）
-        </p>
+        <p className="mb-2 text-sm font-bold text-stone-700">{heading ?? `直近7日（${formatShort(from)}〜${formatShort(today)}）`}</p>
         <div className="grid grid-cols-2 gap-2">
           <Metric
             label="平均睡眠時間"
@@ -209,7 +166,7 @@ function Summary({ logs, openInput }: { logs: DailyLog[]; openInput: (d: string)
   );
 }
 
-function Graphs({ logs, openInput }: { logs: DailyLog[]; openInput: (d: string) => void }) {
+export function Graphs({ logs, openInput }: { logs: DailyLog[]; openInput: (d: string) => void }) {
   const [period, setPeriod] = useState<Period>('1m');
   const today = todayTokyo();
   const timed = logs.filter((l) => l.bedtime || l.wakeTime);
@@ -268,7 +225,7 @@ function TimeChart({ title, data, k, color }: { title: string; data: { date: str
   );
 }
 
-function Search({ logs, openInput }: { logs: DailyLog[]; openInput: (d: string) => void }) {
+export function Search({ logs, openInput }: { logs: DailyLog[]; openInput: (d: string) => void }) {
   const [q, setQ] = useState('');
   const map = byDate(logs);
   const query = q.trim().toLowerCase();

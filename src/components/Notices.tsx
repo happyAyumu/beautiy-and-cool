@@ -43,9 +43,8 @@ export function BackupNotice() {
   const days = state.last ? daysBetween(isoToTokyoDate(state.last), todayTokyo()) : undefined;
   if (days !== undefined && days < 30) return null;
   return (
-    <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-      {days === undefined ? 'まだバックアップしていません。' : `最後のバックアップから${days}日たっています。`}
-      右上の歯車からバックアップを書き出してください。
+    <p className="mb-2 truncate rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] text-amber-900">
+      {days === undefined ? 'まだバックアップしていません' : `最後のバックアップから${days}日`}（右上の歯車から書き出せます）
     </p>
   );
 }

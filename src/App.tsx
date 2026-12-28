@@ -1,35 +1,36 @@
 import { useState } from 'react';
 import { todayTokyo } from './lib/date';
-import InputTab from './tabs/InputTab';
-import WeightTab from './tabs/WeightTab';
-import SleepTab from './tabs/SleepTab';
+import TodayTab from './tabs/TodayTab';
 import CalorieTab from './tabs/CalorieTab';
-import CareTab from './tabs/CareTab';
-import BeautyTab from './tabs/BeautyTab';
+import TrendsTab, { type TrendView } from './tabs/TrendsTab';
+import SkinTab from './tabs/SkinTab';
 import Settings from './settings/Settings';
 
-export type Tab = 'input' | 'weight' | 'calorie' | 'sleep' | 'beauty' | 'care';
+export type Tab = 'today' | 'meal' | 'trend' | 'skin';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'input', label: '入力', icon: 'M12 5v14M5 12h14' },
-  { id: 'weight', label: '体重', icon: 'M4 18l5-6 4 3 7-9' },
-  { id: 'calorie', label: 'カロリー', icon: 'M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-3 2-4 2-7 1.5 1 2 2.5 2 4 1-2 1-5 1-8z' },
-  { id: 'sleep', label: '睡眠', icon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z' },
-  { id: 'beauty', label: '美容', icon: 'M4 7h16M4 12h16M4 17h16M8 4v3M16 4v3' },
-  { id: 'care', label: 'ケア', icon: 'M9 3h6v4l2 3v10a1 1 0 01-1 1H8a1 1 0 01-1-1V10l2-3zM9 7h6M10 14h4' },
+  { id: 'today', label: '今日', icon: 'M5 4h14v16H5zM9 9l2 2 4-4M8 15h8' },
+  { id: 'meal', label: '食事', icon: 'M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-3 2-4 2-7 1.5 1 2 2.5 2 4 1-2 1-5 1-8z' },
+  { id: 'trend', label: '推移', icon: 'M4 18l5-6 4 3 7-9' },
+  { id: 'skin', label: '肌', icon: 'M12 3c4.5 0 7 3.5 7 8 0 5-3.5 10-7 10s-7-5-7-10c0-4.5 2.5-8 7-8zM9.5 10h.01M14.5 10h.01M9.5 15c1.5 1.2 3.5 1.2 5 0' },
 ];
 
-const TITLE: Record<Tab, string> = { input: '入力する', weight: '体重', calorie: 'カロリー', sleep: '睡眠時間', beauty: '美容', care: 'ケア' };
+const TITLE: Record<Tab, string> = { today: '今日の記録', meal: '食事', trend: '推移', skin: '肌' };
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('input');
-  const [inputDate, setInputDate] = useState(todayTokyo());
+  const [tab, setTab] = useState<Tab>('today');
+  const [date, setDate] = useState(todayTokyo());
+  const [mealDate, setMealDate] = useState(todayTokyo());
+  const [trendView, setTrendView] = useState<TrendView>('summary');
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const openInput = (date: string) => {
-    setInputDate(date);
-    setTab('input');
+  const go = (t: Tab) => {
+    setTab(t);
     window.scrollTo(0, 0);
+  };
+  const openInput = (d: string) => {
+    setDate(d);
+    go('today');
   };
 
   if (settingsOpen) return <Settings onClose={() => setSettingsOpen(false)} />;
@@ -55,12 +56,28 @@ export default function App() {
       </header>
 
       <main className="flex-1 px-4 pt-4" style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom))' }}>
-        {tab === 'input' && <InputTab date={inputDate} setDate={setInputDate} />}
-        {tab === 'weight' && <WeightTab openInput={openInput} />}
-        {tab === 'calorie' && <CalorieTab />}
-        {tab === 'sleep' && <SleepTab openInput={openInput} />}
-        {tab === 'beauty' && <BeautyTab openInput={openInput} />}
-        {tab === 'care' && <CareTab />}
+        {tab === 'today' && (
+          <TodayTab
+            date={date}
+            setDate={setDate}
+            openMeals={(d) => {
+              setMealDate(d);
+              go('meal');
+            }}
+          />
+        )}
+        {tab === 'meal' && (
+          <CalorieTab
+            date={mealDate}
+            setDate={setMealDate}
+            openTrend={() => {
+              setTrendView('calorie');
+              go('trend');
+            }}
+          />
+        )}
+        {tab === 'trend' && <TrendsTab view={trendView} setView={setTrendView} openInput={openInput} />}
+        {tab === 'skin' && <SkinTab openInput={openInput} />}
       </main>
 
       <nav
@@ -72,11 +89,12 @@ export default function App() {
             <button
               key={t.id}
               onClick={() => {
-                if (t.id === 'input' && tab !== 'input') setInputDate(todayTokyo());
-                setTab(t.id);
-                window.scrollTo(0, 0);
+                // 別のタブから戻ったときは今日の日付にする
+                if (t.id === 'today' && tab !== 'today') setDate(todayTokyo());
+                if (t.id === 'meal' && tab !== 'meal') setMealDate(todayTokyo());
+                go(t.id);
               }}
-              className={`flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] ${tab === t.id ? 'font-bold text-brand-500' : 'text-stone-400'}`}
+              className={`flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 text-xs ${tab === t.id ? 'font-bold text-brand-500' : 'text-stone-400'}`}
             >
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={t.icon} />

@@ -21,43 +21,17 @@ export default function Motivation() {
   const recordedToday = data.dates.has(today);
 
   return (
-    <div className="mb-4 rounded-2xl bg-gradient-to-br from-brand-100 to-brand-50 px-4 py-3">
-      <div className="flex items-end justify-around text-center">
-        <div>
-          <p className="text-xs text-brand-700">連続記録</p>
-          <p className="text-brand-600">
-            <span className="text-3xl font-bold">{streak}</span>
-            <span className="ml-0.5 text-sm">日</span>
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-brand-700">これまでの記録</p>
-          <p className="text-brand-600">
-            <span className="text-3xl font-bold">{data.dates.size}</span>
-            <span className="ml-0.5 text-sm">日</span>
-          </p>
-        </div>
-        {left !== undefined && left >= 0 && (
-          <div>
-            <p className="text-xs text-brand-700">大会まで</p>
-            <p className="text-brand-600">
-              <span className="text-sm">あと</span>
-              <span className="text-3xl font-bold">{left}</span>
-              <span className="ml-0.5 text-sm">日</span>
-            </p>
-          </div>
-        )}
-      </div>
-      <p className="mt-2 text-center text-sm font-bold text-brand-700">
-        {recordedToday
-          ? streak >= 2
-            ? `今日も記録できました。${streak}日連続です！`
-            : '今日の記録ができました！'
-          : streak > 0
-            ? `今日も記録して、${streak + 1}日連続にしよう！`
-            : '今日の記録をつけよう！'}
-      </p>
-      {left === undefined && <p className="mt-1 text-center text-[11px] text-brand-700/70">歯車の設定から大会の日を入れると、残り日数が出ます</p>}
-    </div>
+    <span className="block text-[11px] font-normal text-brand-700/80">
+      連続 <b className="text-brand-600">{streak}</b>日・記録 {data.dates.size}日
+      {left !== undefined && left >= 0 ? (
+        <>
+          ・大会まで <b className="text-brand-600">{left}</b>日
+        </>
+      ) : recordedToday ? (
+        ''
+      ) : (
+        '・今日も記録しよう'
+      )}
+    </span>
   );
 }
