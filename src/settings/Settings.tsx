@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getMeta, setMeta } from '../db';
+import { db, getMeta } from '../db';
 import { daysBetween, isoToTokyoDate, stampTokyo, todayTokyo, type Period } from '../lib/date';
 import { isIOS, isStandalone } from '../components/Notices';
 import PeriodSwitch from '../components/PeriodSwitch';
@@ -23,7 +23,6 @@ export default function Settings({ onClose }: { onClose: () => void }) {
       </header>
       <div className="space-y-4 px-4 pt-4">
         <IphoneNote />
-        <ContestCard />
         <FoodsCard />
         <BackupCard />
         <RestoreCard />
@@ -106,25 +105,6 @@ function FoodsCard() {
         </div>
       )}
       {editing && <FoodEditor food={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} />}
-    </Card>
-  );
-}
-
-function ContestCard() {
-  const contest = useLiveQuery(async () => (await getMeta('contestDate')) ?? '');
-  if (contest === undefined) return null;
-  return (
-    <Card title="大会の日">
-      <p className="mb-2 text-xs text-stone-500">入れておくと、「入力する」画面に大会までの残り日数が出ます。</p>
-      <input
-        type="date"
-        value={contest}
-        onChange={async (e) => {
-          if (e.target.value) await setMeta('contestDate', e.target.value);
-          else await db.meta.delete('contestDate');
-        }}
-        className="h-12 w-full rounded-xl border-2 border-stone-200 bg-white px-3"
-      />
     </Card>
   );
 }
